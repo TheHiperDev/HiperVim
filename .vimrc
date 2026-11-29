@@ -564,6 +564,91 @@ function! CompileRun()
 endfunction
 
 " =========================================================
+" GDB DEBUGGER
+" =========================================================
+
+" F6: Compile and debug
+nnoremap <silent> <F6> :w<CR>:call DebugGDB()<CR>
+
+" Manual command: :GDB
+command! GDB call DebugGDB()
+
+function! DebugGDB() abort
+
+    write
+
+    let l:file = expand("%:p")
+    let l:dir  = expand("%:p:h")
+    let l:name = expand("%:t:r")
+    let l:ext  = expand("%:e")
+    let l:exe  = l:dir . '/' . l:name
+
+    " ---------------------------------------------------------
+    " Check file type
+    " ---------------------------------------------------------
+    if l:ext !=# 'cpp' && l:ext !=# 'c'
+        echoerr 'GDB supports C/C++ files only.'
+        return
+    endif
+
+    " ---------------------------------------------------------
+    " Check GDB
+    " ---------------------------------------------------------
+    if !executable('gdb')
+        echoerr 'GDB not found. Install GDB first.'
+        return
+    endif
+
+    " ---------------------------------------------------------
+    " Select compiler
+    " ---------------------------------------------------------
+    if l:ext ==# 'cpp'
+
+        if !executable('g++')
+            echoerr 'G++ not found.'
+            return
+        endif
+
+        let l:compiler = 'g++'
+        let l:standard = '-std=c++17'
+
+    else
+
+        if !executable('gcc')
+            echoerr 'GCC not found.'
+            return
+        endif
+
+        let l:compiler = 'gcc'
+        let l:standard = '-std=c17'
+
+    endif
+
+    " ---------------------------------------------------------
+    " Compile with debugging symbols
+    " ---------------------------------------------------------
+    let l:cmd = l:compiler . ' ' . l:standard .
+        \ ' -g -O0 -Wall -Wextra ' .
+        \ shellescape(l:file) .
+        \ ' -o ' . shellescape(l:exe)
+
+    echo 'Compiling for GDB...'
+
+    let l:output = system(l:cmd)
+
+    if v:shell_error != 0
+        echoerr l:output
+        return
+    endif
+
+    " ---------------------------------------------------------
+    " Launch GDB inside Vim terminal
+    " ---------------------------------------------------------
+    execute 'botright 15split | terminal gdb ' . shellescape(l:exe)
+
+endfunction
+
+" =========================================================
 " KEYBINDS HELP PAGE
 " =========================================================
 function! OpenKeybinds()
@@ -604,6 +689,8 @@ function! OpenKeybinds()
     \ "🚀 Compiler",
     \ "==============================",
     \ "F5 → compile & run",
+    \ "F6 → compile & debug with GDB",
+    \ ":GDB → compile & debug with GDB",
     \ "",
     \ "==============================",
     \ "💻 CP Function",
@@ -861,3 +948,4 @@ function! OpenKeybinds()
 endfunction
 
 command! Keybinds call OpenKeybinds()
+

@@ -159,6 +159,7 @@ The Windows configuration uses the local compiler scripts.
 Space               Leader
 
 F5                  Compile and run
+F6                  Compile and debug with GDB
 
 <leader>e           Toggle NERDTree
 <leader>n           Find current file in NERDTree

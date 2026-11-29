@@ -228,11 +228,9 @@ endfunction
 " COC / AUTOCOMPLETE
 " =========================================================
 
-" CoC is COMPLETELY OFF when Vim starts.
 let g:autocomplete_enabled = 0
 let g:coc_start_at_startup = 0
 
-" Completion popup settings
 set completeopt=menuone,noselect
 set shortmess+=c
 
@@ -251,10 +249,7 @@ endfunction
 function! CompleteOn() abort
     let g:autocomplete_enabled = 1
 
-    " Start CoC service
     silent! CocStart
-
-    " Enable CoC event handling
     silent! CocEnable
 
     echo "Autocomplete: ON"
@@ -268,10 +263,7 @@ command! CompleteOn call CompleteOn()
 function! CompleteOff() abort
     let g:autocomplete_enabled = 0
 
-    " Close any visible completion popup
     silent! call coc#pum#stop()
-
-    " Disable CoC event handling
     silent! CocDisable
 
     echo "Autocomplete: OFF"
@@ -314,7 +306,6 @@ inoremap <silent><expr> <CR>
 " =========================================================
 " CLANGD / MINGW
 " =========================================================
-
 let g:coc_clangd_path = 'clangd'
 
 let g:coc_clangd_args = [
@@ -349,19 +340,16 @@ nnoremap <leader>ts :tab split<CR>
 " WINDOW CONTROL
 " =========================================================
 
-" Move between windows
 nnoremap <C-h> <C-w>h
 nnoremap <C-j> <C-w>j
 nnoremap <C-k> <C-w>k
 nnoremap <C-l> <C-w>l
 
-" Resize windows
 nnoremap <C-Up> :resize +2<CR>
 nnoremap <C-Down> :resize -2<CR>
 nnoremap <C-Left> :vertical resize -2<CR>
 nnoremap <C-Right> :vertical resize +2<CR>
 
-" Equalize windows
 nnoremap <leader>= <C-w>=
 
 " =========================================================
@@ -369,7 +357,6 @@ nnoremap <leader>= <C-w>=
 " =========================================================
 nnoremap <silent> <leader>tt :terminal<CR>
 
-" Escape terminal mode
 tnoremap <Esc> <C-\><C-n>
 
 " =========================================================
@@ -492,13 +479,65 @@ function! CompileRun()
             \ '!start cmd /c "tsx "' . l:file .
             \ '" & pause"'
 
-    " ---------------------------------------------------------
-    " Unknown language
-    " ---------------------------------------------------------
     else
         echo "No compiler/interpreter for ." . l:ext
+    endif
+endfunction
 
-    endif 
+" =========================================================
+" GDB DEBUGGER
+" =========================================================
+nnoremap <silent> <F6> :w<CR>:call DebugGDB()<CR>
+
+function! DebugGDB() abort
+
+    let l:file = expand("%:p")
+    let l:dir  = expand("%:p:h")
+    let l:name = expand("%:t:r")
+    let l:ext  = expand("%:e")
+    let l:exe  = l:dir . '\' . l:name . '.exe'
+
+    " ---------------------------------------------------------
+    " Check supported file extensions
+    " ---------------------------------------------------------
+    if l:ext !=# 'cpp' && l:ext !=# 'c'
+        echoerr 'GDB supports C/C++ files only.'
+        return
+    endif
+
+    " ---------------------------------------------------------
+    " Select compiler
+    " ---------------------------------------------------------
+    let l:compiler = l:ext ==# 'cpp' ? 'g++' : 'gcc'
+
+    if !executable(l:compiler)
+        echoerr l:compiler . ' not found in PATH'
+        return
+    endif
+
+    if !executable('gdb')
+        echoerr 'GDB not found in PATH'
+        return
+    endif
+
+    " ---------------------------------------------------------
+    " Compile with debugging symbols
+    " ---------------------------------------------------------
+    let l:compile = '"' . l:compiler . '"' .
+        \ ' -g -O0 -std=' .
+        \ (l:ext ==# 'cpp' ? 'c++17' : 'c17') .
+        \ ' "' . l:file . '"' .
+        \ ' -o "' . l:exe . '"'
+
+    " ---------------------------------------------------------
+    " Launch GDB in a separate CMD window
+    " ---------------------------------------------------------
+    let l:command = l:compile .
+        \ ' && gdb "' . l:exe . '"' .
+        \ ' || pause'
+
+    execute '!start cmd /k ' . shellescape(l:command)
+
 endfunction
 
 " =========================================================
@@ -539,12 +578,13 @@ let l:lines = [
 \ "# → search word backward",
 \ "",
 \ "==============================",
-\ "🚀 Compiler",
+\ "🚀 COMPILER / DEBUGGER",
 \ "==============================",
 \ "F5 → compile & run",
+\ "F6 → compile & debug with GDB",
 \ "",
 \ "==============================",
-\ "💻 CP Function",
+\ "💻 CP FUNCTION",
 \ "==============================",
 \ ":CP <filename.cpp>",
 \ "",
@@ -799,6 +839,4 @@ execute "edit " . l:file
 endfunction
 
 command! Keybinds call OpenKeybinds()
-
-
 
